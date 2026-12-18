@@ -1,0 +1,61 @@
+version: 2
+flows:
+  enabled:
+    - standard
+  default: standard
+resources:
+  skills:
+    - brainstorming
+    - gitnexus
+    - verification-before-completion
+    - requesting-code-review
+  mcps: []
+flowResources:
+  standard:
+    nodes:
+      discovery:
+        skills:
+          - brainstorming
+          - gitnexus
+        mcp: []
+        resourceInstructions:
+          - resource: brainstorming
+            instructions: 使用 brainstorming 技能梳理需求和待确认问题。
+          - resource: gitnexus
+            instructions: 使用 gitnexus 技能调研相关代码与调用关系。
+      discovery-approval:
+        skills: []
+        mcp: []
+      design-and-plan:
+        skills:
+          - brainstorming
+        mcp: []
+        resourceInstructions:
+          - resource: brainstorming
+            instructions: 使用 brainstorming 技能梳理方案与取舍。
+      plan-approval:
+        skills: []
+        mcp: []
+      implementation:
+        skills: []
+        mcp: []
+      verification:
+        skills:
+          - verification-before-completion
+        mcp: []
+        resourceInstructions:
+          - resource: verification-before-completion
+            instructions: 使用 verification-before-completion 技能核对验证证据。
+      review:
+        skills:
+          - requesting-code-review
+        mcp: []
+        resourceInstructions:
+          - resource: requesting-code-review
+            instructions: 按 requesting-code-review 技能组织独立审查。
+      feature-sync:
+        skills: []
+        mcp: []
+      delivery:
+        skills: []
+        mcp: []

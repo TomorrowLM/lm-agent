@@ -1,0 +1,10 @@
+{
+  "target": "docs/guide/README.md",
+  "absoluteTarget": "D:\\LM\\lm-agent\\docs\\guide\\README.md",
+  "action": "create",
+  "baseContent": null,
+  "nextContent": "# 项目指南\n\n> 本文是 lm-agent 目录结构和 API 能力的入口；能力实现与请求流程见对应说明。\n\n## 项目概览\n\n- 项目用途：基于 FastAPI 提供 Agent 聊天 API，并为 Provider、知识库、记忆和 Demo 场景提供清晰的模块边界。\n- 主要使用者：集成 API 的前端/HTTP 客户端，以及扩展 Agent 和 Demo 能力的开发者。\n- 核心目标：保留现有聊天与 SSE 协议，同时让后续知识库、记忆和 Demo 能力沿模块边界扩展。\n\n## 能力关系图\n\n```mermaid\nflowchart LR\n    Client[前端或 HTTP 调用方] --> API[版本化 API]\n    API --> Agent[Agent 聊天服务]\n    Agent --> Model[DeepSeek 兼容 API]\n    API --> Demo[Demo 路由入口]\n    Agent -.后续扩展.-> Knowledge[Knowledge]\n    Agent -.后续扩展.-> Memory[Memory]\n    Provider[Provider 适配器] -.可单独使用.-> Model\n```\n\n## 能力地图\n\n### 对话 API 与模块化后端\n\n- **解决的问题：** 为聊天与 Demo API 提供统一入口，并按领域组织后端模块。\n- **主要场景：** 同步聊天、SSE 流式聊天、后续接入 Demo 子路由。\n- **代码入口：** `src/main.py`、`src/api/v1/router.py`\n- **相关设计：** [lm-agent 目录结构调整](../design/2026-12-17-directory-restructure-design/index.md)\n- **详细说明：** [对话 API 与模块化后端](capabilities/agent-api.md)\n\n## 跨能力场景\n\n| 场景 | 涉及能力 | 说明 |\n|---|---|---|\n| 聊天请求与 SSE 流 | 对话 API 与模块化后端 | [查看场景](scenarios/chat-request-flow.md) |\n\n## 业务术语\n\n- 共享技术术语见[术语表](glossary.md)。\n",
+  "diffSummary": "新建 docs/guide/README.md，写入 42 行 / 1632 字节",
+  "hash": "04767b641b14174511589910a67f280bf5270e8c07834400b6617a28224995a3",
+  "warnings": []
+}

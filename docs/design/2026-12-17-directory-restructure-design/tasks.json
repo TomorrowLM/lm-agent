@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 2,
+  "revision": 29,
+  "designId": "2026-12-17-directory-restructure-design",
+  "flow": "standard",
+  "title": "lm-agent 目录结构调整",
+  "level": "full",
+  "nodes": [
+    {
+      "id": "discovery",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "brainstorming",
+            "instructions": "使用 brainstorming 技能梳理需求和待确认问题。"
+          },
+          {
+            "name": "gitnexus",
+            "instructions": "使用 gitnexus 技能调研相关代码与调用关系。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:brainstorming",
+          "skill:gitnexus"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "brainstorming",
+          "gitnexus"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "skill:brainstorming",
+          "skill:gitnexus"
+        ]
+      },
+      "inputAnswersAt": "2026-12-17T12:16:28.531Z",
+      "completedOutputs": [
+        "docs/design/2026-12-17-directory-restructure-design/index.md"
+      ],
+      "completedAt": "2026-12-17T12:19:28.813Z"
+    },
+    {
+      "id": "discovery-approval",
+      "type": "approval",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "discovery"
+      ],
+      "status": "confirmed",
+      "decisionNote": "用户已确认按批准的 src/lm_agent 领域模块化目录实施，Demo 只搭 API 路由入口，具体业务由用户手写。",
+      "decidedBy": "main",
+      "decidedAt": "2026-12-17T12:40:47.105Z"
+    },
+    {
+      "id": "design-and-plan",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "discovery-approval"
+      ],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "brainstorming",
+            "instructions": "使用 brainstorming 技能梳理方案与取舍。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:brainstorming"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "brainstorming"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "none"
+        ]
+      },
+      "inputAnswersAt": "2026-12-17T12:41:34.261Z",
+      "completedOutputs": [
+        "docs/design/2026-12-17-directory-restructure-design/index.md"
+      ],
+      "completedAt": "2026-12-17T12:50:11.138Z"
+    },
+    {
+      "id": "plan-approval",
+      "type": "approval",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "design-and-plan"
+      ],
+      "status": "confirmed",
+      "decisionNote": "用户确认按 src/lm_agent 模块化单体方案实施，保留 Demo 业务由用户手写，先搭 Demo API 聚合结构。",
+      "decidedBy": "main",
+      "decidedAt": "2026-12-17T12:51:09.890Z"
+    },
+    {
+      "id": "implementation",
+      "type": "agent",
+      "taskSplit": true,
+      "taskExecution": false,
+      "dependsOn": [
+        "plan-approval"
+      ],
+      "status": "reviewed"
+    },
+    {
+      "id": "verification",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "implementation"
+      ],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "verification-before-completion",
+            "instructions": "使用 verification-before-completion 技能核对验证证据。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:verification-before-completion"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "verification-before-completion"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "skill:verification-before-completion"
+        ]
+      },
+      "inputAnswersAt": "2026-12-17T13:33:56.299Z",
+      "completedOutputs": [
+        "docs/design/2026-12-17-directory-restructure-design/evidence/verification.md"
+      ],
+      "completedAt": "2026-12-17T13:35:11.780Z"
+    },
+    {
+      "id": "review",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "verification"
+      ],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "requesting-code-review",
+            "instructions": "按 requesting-code-review 技能组织独立审查。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:requesting-code-review"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "requesting-code-review"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "skill:requesting-code-review"
+        ]
+      },
+      "inputAnswersAt": "2026-12-17T13:36:08.698Z",
+      "completedOutputs": [
+        "docs/design/2026-12-17-directory-restructure-design/evidence/review.md"
+      ],
+      "completedAt": "2026-12-17T13:46:39.282Z"
+    },
+    {
+      "id": "feature-sync",
+      "type": "doc",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "review"
+      ],
+      "status": "reviewed",
+      "appliedTargets": [
+        "docs/guide/README.md"
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "feature-sync"
+      ],
+      "status": "completed",
+      "completedOutputs": [
+        "docs/design/2026-12-17-directory-restructure-design/index.md"
+      ],
+      "completedAt": "2026-12-18T02:46:46.345Z"
+    }
+  ],
+  "bugs": [],
+  "tasks": [
+    {
+      "id": "task-structure",
+      "nodeId": "implementation",
+      "title": "迁移 lm-agent 到 src 领域模块布局",
+      "dependsOn": [],
+      "resultFile": "docs/design/2026-12-17-directory-restructure-design/results/task-structure.md",
+      "resources": [],
+      "writeScope": [],
+      "task": "docs/design/2026-12-17-directory-restructure-design/tasks/task-structure.md",
+      "execution": {
+        "mode": "inline",
+        "agent": "auto",
+        "parallel": false
+      },
+      "status": "reviewed",
+      "reworks": [],
+      "runtimes": [
+        {
+          "id": "run-65274530-dab8-4459-9cf1-e47cc56b94a7",
+          "status": "succeeded",
+          "startedAt": "2026-12-17T12:52:33.040Z",
+          "sessionRef": {
+            "kind": "manual",
+            "launchedAt": "2026-12-17T12:52:33.043Z",
+            "host": "dsh"
+          },
+          "activity": {
+            "state": "running",
+            "message": "源文件已迁入 src/lm_agent，v1 与 Demo 路由已接线，配置/Provider 导入已统一；旧顶层 Python 包引用搜索为空，uv lock --check 与 git diff --check 通过。未运行测试；GitNexus 索引未建立。",
+            "source": "agent",
+            "updatedAt": "2026-12-17T13:00:45.400Z"
+          },
+          "completedAt": "2026-12-17T13:01:14.125Z"
+        }
+      ],
+      "verdict": {
+        "status": "succeeded",
+        "summary": "目录迁入 src/lm_agent，模块职责、v1 与 Demo 路由聚合、Provider 配置、测试导入、pyproject 包发现和 README 已调整；结果详见 docs/design/2026-12-17-directory-restructure-design/results/task-structure.md。",
+        "reason": "",
+        "artifacts": []
+      },
+      "reviewNote": "审查确认源模块已按批准映射迁移；旧顶层 Python 导入搜索无匹配；API v1 聚合保留现有三个路径，Demo 仅接入空 router；core 不导入 Provider；Settings 从项目根 .env 加载；git diff --check 与 uv lock --check 通过。未运行测试，GitNexus 索引不可用，均已记录。"
+    }
+  ]
+}

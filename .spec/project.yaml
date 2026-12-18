@@ -1,0 +1,21 @@
+version: 1
+variables: {}
+output:
+  root: docs
+  guide:
+    dir: guide
+    readme: README.md
+    glossary: glossary.md
+    capability: capabilities/{capability}.md
+    scenario: scenarios/{scenario}.md
+  design:
+    dir: design
+    folder: "{date}-{slug}-design"
+    entry: index.md
+    tasksDir: tasks
+    ledger: tasks.json
+    results: results/{taskId}.md
+    reworks: reworks/{taskId}/iteration-{attempt}.md
+    evidence: evidence/{nodeId}.md
+templates:
+  dir: .spec/templates
