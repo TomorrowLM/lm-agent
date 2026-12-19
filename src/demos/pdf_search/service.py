@@ -13,6 +13,8 @@ from knowledge.vector.faiss import create_faiss
 from knowledge.text.get_text_chunks import get_text_chunks
 from providers.chat_models import create_chat_model
 from knowledge.retriever.rag_chain import create_history_aware_rag_chain
+from memory.chat_history import InMemoryChatHistoryStore
+from prompts import RAG_ANSWER_PROMPT
 
 def main() -> None:
     # 从当前文件位置定位示例 PDF，不依赖 Code Runner 的工作目录。
@@ -21,13 +23,24 @@ def main() -> None:
     chunks = get_text_chunks(documents)
     vercel_embeddings = create_faiss(chunks)
     llm = create_chat_model()
-    retreiver = vercel_embeddings.as_retriever()
+    retriever = vercel_embeddings.as_retriever()
     rag_chain = create_history_aware_rag_chain(
         llm=llm,
-        retriever=retreiver,
-        answer_prompt=None,  # Replace with actual answer prompt if available
-        rewrite_prompt=None   # Replace with actual rewrite prompt if available
+        retriever=retriever,
+        answer_prompt=RAG_ANSWER_PROMPT,
     )
+    history_store = InMemoryChatHistoryStore()
+    conversation = history_store.wrap(
+        rag_chain,
+        input_messages_key="input",
+        history_messages_key="chat_history",
+        output_messages_key="answer",
+    )
+    config = {"configurable": {"session_id": "demo"}}
+    for question in ("chatgpt是什么", "它有什么好处？"):
+        result = conversation.invoke({"input": question}, config=config)
+        print("回答：", result["answer"])
+        print("检索文档数：", len(result["context"]))
     # results = vercel_embeddings.similarity_search("什么是ChatGPT？", k=3)
     # for result in results:
     #     print(result.metadata["source"])
