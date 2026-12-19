@@ -1,14 +1,10 @@
 """优先使用 GLM，首次调用不可用时使用 Hugging Face 生成文本向量。"""
 
 import warnings
-
 from langchain_core.embeddings import Embeddings
 from openai import APIError, OpenAI
-
 from core.config import settings
-
-
-class GLMEmbeddings(Embeddings):
+class create_embeddings(Embeddings):
 	"""GLM 嵌入适配器；首次成功生成向量后固定模型，避免混用。"""
 
 	def __init__(

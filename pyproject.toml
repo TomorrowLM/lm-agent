@@ -27,6 +27,13 @@ dev = [
 embeddings-fallback = [
     "langchain-huggingface>=0.3.0",
 ]
+pdf-search = [
+    "faiss-cpu>=1.16.1",
+    "langchain-classic>=1.0.8",
+    "langchain-community>=0.4.2",
+    "langchain-text-splitters>=1.1.3",
+    "pypdf>=7.4.1",
+]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
