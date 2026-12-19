@@ -1505,6 +1505,10 @@ embeddings-fallback = [
     { name = "langchain-huggingface", version = "1.2.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "langchain-huggingface", version = "1.3.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
+knowledge-rag = [
+    { name = "langchain-classic", version = "1.0.8", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "langchain-classic", version = "1.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
 pdf-search = [
     { name = "faiss-cpu" },
     { name = "langchain-classic", version = "1.0.8", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -1520,6 +1524,7 @@ requires-dist = [
     { name = "faiss-cpu", marker = "extra == 'pdf-search'", specifier = ">=1.16.1" },
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28.0" },
+    { name = "langchain-classic", marker = "extra == 'knowledge-rag'", specifier = ">=1.0.8" },
     { name = "langchain-classic", marker = "extra == 'pdf-search'", specifier = ">=1.0.8" },
     { name = "langchain-community", marker = "extra == 'pdf-search'", specifier = ">=0.4.2" },
     { name = "langchain-core", specifier = ">=1.7.7" },
@@ -1534,7 +1539,7 @@ requires-dist = [
     { name = "sse-starlette", specifier = ">=2.2.1" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.0" },
 ]
-provides-extras = ["dev", "embeddings-fallback", "pdf-search"]
+provides-extras = ["dev", "embeddings-fallback", "knowledge-rag", "pdf-search"]
 
 [[package]]
 name = "meteorjson"
