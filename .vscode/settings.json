@@ -2,6 +2,7 @@
     "chat.agent.collapseCompletedResponses": false,
     "chat.checkpoints.showFileChanges": true,
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+    "python.analysis.extraPaths": ["${workspaceFolder}/src"],
     "python.envFile": "${workspaceFolder}/.env",
     "code-runner.executorMap": {
         "python": "$workspaceRoot/.venv/Scripts/python.exe -X utf8 -u $fullFileName"

@@ -1,11 +1,11 @@
-"""对话接口"""
+"""Chat HTTP 路由。"""
 
 from fastapi import APIRouter, Depends
 from sse_starlette.sse import EventSourceResponse
 
 from agent.service import AgentService
 from agent.streaming import stream_chat_events
-from api.v1.schemas.chat import ChatRequest, ChatResponse
+from api.v1.routes.chat.schemas import ChatRequest, ChatResponse
 from core.dependencies import get_agent_service
 
 router = APIRouter()
@@ -44,9 +44,7 @@ async def chat_stream(
     req: ChatRequest,
     agent_service: AgentService = Depends(get_agent_service),
 ) -> EventSourceResponse:
-    # 使用 LF 换行，与前端/测试解析器的 "\n\n" 事件分隔约定保持一致
-    # EventSourceResponse 是 sse-starlette 提供的 SSE（Server-Sent Events）流式响应类。
-    # 它会持续读取迭代器产生的数据，并通过 HTTP text/event-stream 响应逐条发送给客户端。
+    # 使用 LF 换行，与前端/测试解析器的 "\n\n" 事件分隔约定保持一致。
     return EventSourceResponse(
         stream_chat_events(
             agent_service=agent_service,

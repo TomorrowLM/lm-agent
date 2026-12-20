@@ -1,4 +1,4 @@
-"""请求/响应数据模型"""
+"""Chat API 的请求与响应模型。"""
 
 from typing import Optional
 
