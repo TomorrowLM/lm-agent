@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 2,
+  "revision": 33,
+  "designId": "2026-12-20-anonymous-chat-history-design",
+  "flow": "standard",
+  "title": "匿名用户多会话与聊天历史持久化",
+  "level": "full",
+  "nodes": [
+    {
+      "id": "discovery",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "brainstorming",
+            "instructions": "使用 brainstorming 技能梳理需求和待确认问题。"
+          },
+          {
+            "name": "gitnexus",
+            "instructions": "使用 gitnexus 技能调研相关代码与调用关系。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:brainstorming",
+          "skill:gitnexus"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "brainstorming",
+          "gitnexus"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "skill:brainstorming",
+          "skill:gitnexus"
+        ]
+      },
+      "inputAnswersAt": "2026-12-21T01:38:39.519Z",
+      "completedOutputs": [
+        "docs/design/2026-12-20-anonymous-chat-history-design/index.md"
+      ],
+      "completedAt": "2026-12-21T01:48:15.531Z"
+    },
+    {
+      "id": "discovery-approval",
+      "type": "approval",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "discovery"
+      ],
+      "status": "confirmed",
+      "decisionNote": "用户确认匿名 HttpOnly Cookie、PostgreSQL、多会话列表及持久化验收范围",
+      "decidedBy": "main",
+      "decidedAt": "2026-12-21T02:40:11.457Z"
+    },
+    {
+      "id": "design-and-plan",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "discovery-approval"
+      ],
+      "status": "completed",
+      "userInputs": [],
+      "resourceSelection": {
+        "mode": "choose",
+        "inputs": [],
+        "skills": [
+          {
+            "name": "brainstorming",
+            "instructions": "使用 brainstorming 技能梳理方案与取舍。"
+          }
+        ],
+        "mcp": [],
+        "order": [
+          "skill:brainstorming"
+        ],
+        "tools": []
+      },
+      "prerequisites": {
+        "skills": [
+          "brainstorming"
+        ],
+        "mcp": [],
+        "tools": []
+      },
+      "inputAnswers": {
+        "resources": [
+          "skill:brainstorming"
+        ]
+      },
+      "inputAnswersAt": "2026-12-21T02:46:31.324Z",
+      "completedOutputs": [
+        "docs/design/2026-12-20-anonymous-chat-history-design/index.md"
+      ],
+      "completedAt": "2026-12-21T02:55:00.612Z"
+    },
+    {
+      "id": "plan-approval",
+      "type": "approval",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "design-and-plan"
+      ],
+      "status": "confirmed",
+      "decisionNote": "用户批准 PostgreSQL、后端匿名 Cookie、会话 API、前后端并行实施和一年无活动清理方案",
+      "decidedBy": "main",
+      "decidedAt": "2026-12-21T02:55:43.677Z"
+    },
+    {
+      "id": "implementation",
+      "type": "agent",
+      "taskSplit": true,
+      "taskExecution": false,
+      "dependsOn": [
+        "plan-approval"
+      ],
+      "status": "completed"
+    },
+    {
+      "id": "verification",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "implementation"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "review",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "verification"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "feature-sync",
+      "type": "doc",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "review"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "delivery",
+      "type": "agent",
+      "taskSplit": false,
+      "taskExecution": false,
+      "dependsOn": [
+        "feature-sync"
+      ],
+      "status": "pending"
+    }
+  ],
+  "bugs": [],
+  "tasks": [
+    {
+      "id": "backend-persistence",
+      "nodeId": "implementation",
+      "title": "实现 PostgreSQL 匿名身份与 PDF 会话持久化",
+      "dependsOn": [],
+      "resultFile": "docs/design/2026-12-20-anonymous-chat-history-design/results/backend-persistence.md",
+      "resources": [],
+      "writeScope": [
+        "D:\\LM\\lm-agent"
+      ],
+      "task": "docs/design/2026-12-20-anonymous-chat-history-design/tasks/backend-persistence.md",
+      "execution": {
+        "mode": "subagent",
+        "agent": "dsh",
+        "parallel": false
+      },
+      "status": "completed",
+      "reworks": [],
+      "runtimes": [
+        {
+          "id": "run-cac9f028-3787-4cdf-a8f2-f71906a2d6fc",
+          "status": "running",
+          "startedAt": "2026-12-21T03:08:16.764Z",
+          "agent": "dsh",
+          "sessionRef": {
+            "kind": "dsh-subagent",
+            "sessionId": "backend-persistence"
+          },
+          "activity": {
+            "state": "running",
+            "message": "DSH 子代理在开始后立即崩溃，未产生任何文件改动或结果记录",
+            "source": "host",
+            "updatedAt": "2026-12-21T03:10:30.288Z",
+            "hostStatus": "failed",
+            "sessionId": "backend-persistence"
+          }
+        },
+        {
+          "id": "run-8ba0400e-fb85-42c5-8080-08f47982f3e7",
+          "status": "running",
+          "startedAt": "2026-12-21T03:10:59.896Z",
+          "agent": "dsh",
+          "sessionRef": {
+            "kind": "dsh-subagent",
+            "sessionId": "backend-persistence-2"
+          },
+          "activity": {
+            "state": "running",
+            "message": "Starting implementation: reviewed design, existing code, and task brief. Will implement DB layer, Cookie auth, session APIs, and RAG persistence.",
+            "source": "agent",
+            "updatedAt": "2026-12-21T03:12:29.711Z",
+            "sessionId": "backend-persistence-2"
+          }
+        },
+        {
+          "id": "run-9b9ef6b7-0fda-4fd8-b7a6-c101ccd5ecce",
+          "status": "succeeded",
+          "startedAt": "2026-12-21T03:32:04.635Z",
+          "activity": {
+            "state": "running",
+            "message": "All implementation complete: DB models, migrations, anonymous auth, conversation CRUD endpoints, RAG persistence, cleanup loop. compileall passes, 3 existing tests pass, Alembic --sql generates valid DDL. PostgreSQL online integration unverified. Submitting now.",
+            "source": "agent",
+            "updatedAt": "2026-12-21T03:32:21.313Z"
+          },
+          "completedAt": "2026-12-21T03:32:31.339Z"
+        }
+      ],
+      "executionHistory": [
+        {
+          "changedAt": "2026-12-21T03:05:58.162Z",
+          "note": "前端任务按用户决定暂缓；将后端实现与测试顺序执行，关闭单任务并行标记",
+          "previousExecution": {
+            "mode": "subagent",
+            "agent": "dsh",
+            "parallel": true
+          },
+          "previousWriteScope": [
+            "pyproject.toml",
+            "uv.lock",
+            "src/db",
+            "alembic.ini",
+            "migrations",
+            "src/core/config.py",
+            "src/main.py",
+            "src/api/v1/routes/demo/pdf_search",
+            "src/demos/pdf_search",
+            "src/memory",
+            "tests"
+          ]
+        }
+      ],
+      "resetHistory": [
+        {
+          "from": "running",
+          "to": "pending",
+          "resetAt": "2026-12-21T03:10:42.982Z",
+          "note": "子代理 crash 未产出改动，重置后重新派发",
+          "previousRunId": "run-cac9f028-3787-4cdf-a8f2-f71906a2d6fc"
+        },
+        {
+          "from": "running",
+          "to": "pending",
+          "resetAt": "2026-12-21T03:13:11.649Z",
+          "note": "用户改为人工执行，取消子代理派发",
+          "previousRunId": "run-8ba0400e-fb85-42c5-8080-08f47982f3e7"
+        }
+      ],
+      "verdict": {
+        "status": "succeeded",
+        "summary": "Implemented PostgreSQL persistence for anonymous chat history: SQLAlchemy 2.x async + asyncpg + Alembic migration (users/conversations/messages); anonymous Cookie with SHA-256 hash, HttpOnly SameSite=Lax, rolling 1-year expiry; GET/POST /conversations, GET /conversations/{id}/messages endpoints with ownership check; PDF Search /chat persists RAG history via asyncio.to_thread; daily cleanup of 1-year-inactive users via lifespan; DB configured via DATABASE_URL env. compileall passes, 3 existing tests pass, Alembic --sql generates correct DDL. PostgreSQL online integration unverified (no DB URL available).",
+        "reason": "",
+        "artifacts": []
+      }
+    },
+    {
+      "id": "backend-tests",
+      "nodeId": "implementation",
+      "title": "补齐匿名会话 API 与持久化验收测试",
+      "dependsOn": [
+        "backend-persistence"
+      ],
+      "resultFile": "docs/design/2026-12-20-anonymous-chat-history-design/results/backend-tests.md",
+      "resources": [],
+      "writeScope": [
+        "D:\\LM\\lm-agent\\tests"
+      ],
+      "task": "docs/design/2026-12-20-anonymous-chat-history-design/tasks/backend-tests.md",
+      "execution": {
+        "mode": "subagent",
+        "agent": "dsh",
+        "parallel": false
+      },
+      "status": "pending",
+      "reworks": [],
+      "runtimes": [],
+      "executionHistory": [
+        {
+          "changedAt": "2026-12-21T03:05:58.162Z",
+          "note": "前端任务按用户决定暂缓；将后端实现与测试顺序执行，关闭单任务并行标记",
+          "previousExecution": {
+            "mode": "subagent",
+            "agent": "dsh",
+            "parallel": false
+          },
+          "previousWriteScope": [
+            "tests"
+          ]
+        }
+      ]
+    }
+  ]
+}
