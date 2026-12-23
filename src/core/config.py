@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # 服务
     host: str = "127.0.0.1"
     port: int = 3000
+    
+    # 数据库
+    database_url: str = "postgresql+asyncpg://postgres:111@localhost:5432/postgres"
 
     # LLM
     ai_base_url: str = "https://api.openai.com/v1"

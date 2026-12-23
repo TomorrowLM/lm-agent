@@ -116,7 +116,7 @@ UUID_TYPE = Uuid(as_uuid=False)
 JSON_TYPE = JSON().with_variant(POSTGRES_JSONB, "postgresql")
 ```
 
-`Uuid` 是 SQLAlchemy 的通用 UUID 类型；`with_variant` 表示按数据库方言替换 JSON 的具体实现。模型只从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。
+`Uuid` 是 SQLAlchemy 的通用 UUID 类型；`with_variant` 表示按数据库方言替换 JSON 的具体实现。模型只从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。该写法按 [SQLAlchemy 2.0.59 类型文档](https://docs.sqlalchemy.org/en/20/core/type_basics.html) 核对。
 
 ### 2.3 创建分表 ORM 模型
 
@@ -279,7 +279,7 @@ async def get_db() -> AsyncIterator[AsyncSession]:
         yield session
 ```
 
-连接 URL 选择 SQLAlchemy 驱动；当前填写 PostgreSQL + asyncpg URL。Session 工厂保持通用，不在这里写 PostgreSQL 专属查询。
+连接 URL 选择 SQLAlchemy 驱动；当前填写 PostgreSQL + asyncpg URL。Session 工厂保持通用，不在这里写 PostgreSQL 专属查询。`create_async_engine` 与 `async_sessionmaker` 的用法按 [SQLAlchemy 2.0.59 asyncio 文档](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html) 核对。
 
 ### 2.5 验证模型导入
 
