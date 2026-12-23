@@ -24,8 +24,8 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
+import db.models  # noqa: F401 — 导入全部模型，注册到 Base.metadata
 from core.config import settings
-from db import models  # 导入全部模型，注册到 Base.metadata
 from db.base import Base
 
 # 用环境变量 TEST_DATABASE_URL，没有则跳过数据库测试
@@ -229,19 +229,26 @@ class TestMessagePersistence:
         from db.models import User, Conversation, Message
 
         user = User(
-            id="test-user-1",
+            id="00000000-0000-0000-0000-000000000001",
             anonymous_token_hash="test-hash-1",
         )
-        conv = Conversation(id="test-conv-1", user_id="test-user-1", title="测试会话")
+        conv = Conversation(
+            id="00000000-0000-0000-0000-000000000002",
+            user_id="00000000-0000-0000-0000-000000000001",
+            title="测试会话",
+        )
         db_session.add_all([user, conv])
         await db_session.flush()
 
         # 写两条消息
         msg1 = Message(
-            conversation_id="test-conv-1", role="user", content="问题一", sequence=0
+            conversation_id="00000000-0000-0000-0000-000000000002",
+            role="user",
+            content="问题一",
+            sequence=0,
         )
         msg2 = Message(
-            conversation_id="test-conv-1",
+            conversation_id="00000000-0000-0000-0000-000000000002",
             role="assistant",
             content="回答一",
             sources={"items": ["source.pdf"]},
@@ -256,7 +263,7 @@ class TestMessagePersistence:
 
         result = await db_session.execute(
             select(Message)
-            .where(Message.conversation_id == "test-conv-1")
+            .where(Message.conversation_id == "00000000-0000-0000-0000-000000000002")
             .order_by(Message.sequence)
         )
         messages = result.scalars().all()
@@ -277,16 +284,19 @@ class TestMessagePersistence:
 
         # 过期用户（400 天前）
         stale_user = User(
-            id="stale-user",
+            id="00000000-0000-0000-0000-000000000003",
             anonymous_token_hash="stale-hash",
             last_seen_at=datetime.now(timezone.utc) - timedelta(days=400),
         )
-        stale_conv = Conversation(id="stale-conv", user_id="stale-user")
+        stale_conv = Conversation(
+            id="00000000-0000-0000-0000-000000000004",
+            user_id="00000000-0000-0000-0000-000000000003",
+        )
         db_session.add_all([stale_user, stale_conv])
 
         # 活跃用户
         active_user = User(
-            id="active-user",
+            id="00000000-0000-0000-0000-000000000005",
             anonymous_token_hash="active-hash",
             last_seen_at=datetime.now(timezone.utc),
         )
@@ -299,13 +309,13 @@ class TestMessagePersistence:
         # 确认过期用户已删除
         from sqlalchemy import select
         result = await db_session.execute(
-            select(User).where(User.id == "stale-user")
+            select(User).where(User.id == "00000000-0000-0000-0000-000000000003")
         )
         assert result.scalar_one_or_none() is None
 
         # 活跃用户仍在
         result = await db_session.execute(
-            select(User).where(User.id == "active-user")
+            select(User).where(User.id == "00000000-0000-0000-0000-000000000005")
         )
         assert result.scalar_one_or_none() is not None
 ```

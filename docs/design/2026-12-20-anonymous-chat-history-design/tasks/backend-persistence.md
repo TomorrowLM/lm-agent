@@ -71,10 +71,13 @@ src/db/
 │   ├── conversations.py
 │   └── messages.py
 └── backends/
+    ├── __init__.py
     └── postgresql/
         ├── __init__.py
         └── types.py
 ```
+
+保留已有的 `src/db/__init__.py`；为 `models/`、`repositories/`、`backends/`、`backends/postgresql/` 创建 `__init__.py`。其中 `models/__init__.py` 按 2.3 节导出模型，其余文件可以留空；它们负责让 Python 和 setuptools 识别包，不放数据库业务逻辑。
 
 ### 2.1 定义通用 ORM 基类 `src/db/base.py`
 
@@ -113,7 +116,7 @@ UUID_TYPE = Uuid(as_uuid=False)
 JSON_TYPE = JSON().with_variant(POSTGRES_JSONB, "postgresql")
 ```
 
-模型只从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。
+`Uuid` 是 SQLAlchemy 的通用 UUID 类型；`with_variant` 表示按数据库方言替换 JSON 的具体实现。模型只从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。
 
 ### 2.3 创建分表 ORM 模型
 
@@ -247,11 +250,11 @@ class Message(Base):
 在 `src/db/models/__init__.py` 导出模型，供路由和 Alembic 统一导入：
 
 ```python
+from db.models.user import User
 from db.models.conversation import Conversation
 from db.models.message import Message
-from db.models.user import User
 
-__all__ = ["Conversation", "Message", "User"]
+__all__ = ["User", "Conversation", "Message"]
 ```
 
 ### 2.4 创建共享 Session 工厂 `src/db/session.py`
@@ -315,9 +318,9 @@ uv run alembic init migrations
 
 ```python
 # 在文件顶部的 import 区域添加
-from db.base import Base
-from db import models  # 导入模型模块，确保所有表注册到 Base.metadata
+import db.models  # noqa: F401 — 导入模型模块，确保所有表注册到 Base.metadata
 from core.config import settings
+from db.base import Base
 
 # 找到 target_metadata = None，改为
 target_metadata = Base.metadata
@@ -435,8 +438,7 @@ async def get_or_create_user(db: AsyncSession, token_hash: str) -> User:
     else:
         user.last_seen_at = datetime.now(timezone.utc)
 
-    await db.commit()
-    await db.refresh(user)
+    await db.flush()
     return user
 
 
@@ -451,7 +453,7 @@ async def delete_inactive_users(db: AsyncSession, cutoff: datetime) -> int:
 ```python
 """FastAPI 公共依赖 —— 匿名用户识别与数据库会话注入。"""
 
-from fastapi import Cookie, Depends, Request, Response
+from fastapi import Cookie, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.auth import (
@@ -466,23 +468,13 @@ from db.session import get_db
 
 
 async def get_anonymous_user(
-    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
     anon_id: str | None = Cookie(default=None, alias=ANONYMOUS_COOKIE_NAME),
 ) -> User:
     token = anon_id or generate_anonymous_token()
-    if not anon_id:
-        response.set_cookie(
-            key=ANONYMOUS_COOKIE_NAME,
-            value=token,
-            max_age=ANONYMOUS_COOKIE_MAX_AGE_SECONDS,
-            httponly=True,
-            samesite="lax",
-            secure=False,  # 本地 HTTP；生产 HTTPS 环境启用 Secure
-        )
-
     user = await get_or_create_user(db, hash_token(token))
+    await db.commit()  # 持久化创建或续期的用户记录
     response.set_cookie(
         key=ANONYMOUS_COOKIE_NAME,
         value=token,
@@ -626,23 +618,153 @@ def add_message(
 
 ### 5.3 更新 `src/api/v1/routes/demo/pdf_search/router.py`
 
-路由从 `db.session` 注入 Session，并从 `db.repositories` 调用函数：
+完整替换为以下内容。路由只编排请求流程；表查询和写入委托给 repositories：
 
 ```python
+"""PDF Search HTTP 路由 —— 会话管理、历史读取与持久化问答。"""
+
+import asyncio
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.deps import get_anonymous_user
+from api.v1.routes.demo.pdf_search.schemas import (
+    ConversationItem,
+    ConversationListResponse,
+    CreateConversationResponse,
+    MessageItem,
+    MessageListResponse,
+    PdfSearchChatRequest,
+    PdfSearchChatResponse,
+)
+from db.models import User
 from db.repositories import conversations, messages
 from db.session import get_db
+from demos.pdf_search.service import get_pdf_search_service
+
+router = APIRouter()
+
+
+@router.get("/conversations", response_model=ConversationListResponse)
+async def list_conversations(
+    user: User = Depends(get_anonymous_user),
+    db: AsyncSession = Depends(get_db),
+) -> ConversationListResponse:
+    items = await conversations.list_for_user(db, user.id)
+    return ConversationListResponse(
+        conversations=[
+            ConversationItem(
+                id=item.id,
+                title=item.title,
+                created_at=item.created_at,
+                updated_at=item.updated_at,
+            )
+            for item in items
+        ]
+    )
+
+
+@router.post("/conversations", response_model=CreateConversationResponse)
+async def create_conversation(
+    user: User = Depends(get_anonymous_user),
+    db: AsyncSession = Depends(get_db),
+) -> CreateConversationResponse:
+    conversation = await conversations.create_for_user(db, user.id)
+    await db.commit()
+    await db.refresh(conversation)
+    return CreateConversationResponse(id=conversation.id, title=conversation.title)
+
+
+@router.get(
+    "/conversations/{conversation_id}/messages",
+    response_model=MessageListResponse,
+)
+async def get_messages(
+    conversation_id: str,
+    user: User = Depends(get_anonymous_user),
+    db: AsyncSession = Depends(get_db),
+) -> MessageListResponse:
+    conversation = await conversations.get_for_user(db, conversation_id, user.id)
+    if conversation is None:
+        raise HTTPException(status_code=404, detail="会话不存在")
+
+    items = await messages.list_for_conversation(db, conversation_id)
+    return MessageListResponse(
+        messages=[
+            MessageItem(
+                role=item.role,
+                content=item.content,
+                sources=item.sources.get("items") if item.sources else None,
+                sequence=item.sequence,
+                created_at=item.created_at,
+            )
+            for item in items
+        ]
+    )
+
+
+@router.post("/chat", response_model=PdfSearchChatResponse)
+async def chat_pdf_search(
+    req: PdfSearchChatRequest,
+    user: User = Depends(get_anonymous_user),
+    db: AsyncSession = Depends(get_db),
+) -> PdfSearchChatResponse:
+    conversation_id = req.conversation_id
+    if not conversation_id:
+        conversation = await conversations.create_for_user(db, user.id)
+        await db.commit()
+        await db.refresh(conversation)
+        conversation_id = conversation.id
+    else:
+        conversation = await conversations.get_for_user(db, conversation_id, user.id)
+        if conversation is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+
+    existing_messages = await messages.list_for_conversation(db, conversation_id)
+    next_sequence = max((item.sequence for item in existing_messages), default=-1) + 1
+    history_dicts = [
+        {"role": item.role, "content": item.content}
+        for item in existing_messages
+    ]
+
+    messages.add_message(
+        db,
+        conversation_id=conversation_id,
+        role="user",
+        content=req.message,
+        sequence=next_sequence,
+    )
+    if next_sequence == 0:
+        conversation.title = req.message[:50]
+    conversation.updated_at = func.now()
+    await db.commit()
+
+    service = get_pdf_search_service()
+    result = await asyncio.to_thread(
+        service.chat, req.message, conversation_id, history_dicts
+    )
+
+    messages.add_message(
+        db,
+        conversation_id=conversation_id,
+        role="assistant",
+        content=result["reply"],
+        sources={"items": result["sources"]},
+        sequence=next_sequence + 1,
+    )
+    conversation.updated_at = func.now()
+    await db.commit()
+
+    return PdfSearchChatResponse(
+        reply=result["reply"],
+        conversation_id=conversation_id,
+        sources=result["sources"],
+    )
 ```
 
-将现有端点里的 ORM 查询替换为以下调用：
-
-- 会话列表：`await conversations.list_for_user(db, user.id)`；响应映射逻辑保留在路由。
-- 创建会话：调用 `conversations.create_for_user(db, user.id)`，然后 `await db.commit()`、`await db.refresh(conversation)`。
-- 读取历史：调用 `conversations.get_for_user(db, conversation_id, user.id)`；返回 `None` 时响应 404。归属验证通过后调用 `messages.list_for_conversation(db, conversation_id)`。
-- 聊天：没有 ID 时调用 `create_for_user`；有 ID 时调用 `get_for_user` 并在不存在时响应 404。读取已有消息后，以最大 `sequence + 1` 作为用户消息序号，再调用 `messages.add_message(...)`。
-- 用户消息提交后调用 RAG；RAG 返回后以 `sequence + 1` 调用 `messages.add_message(...)` 保存助手回答和来源。更新会话标题与 `updated_at` 的逻辑仍留在路由，并在两个短事务中分别提交。
-
-已有消息要先转换成 `{role, content}` 列表传给 RAG，不能将刚保存的用户消息再次放进历史后又作为当前输入重复发送。不要在路由中直接导入或调用 PostgreSQL 类型。
-
+会话列表和历史读取都通过当前用户 ID 限定数据范围；跨用户会话统一返回 404。用户消息先提交，再调用 RAG，避免数据库事务覆盖模型生成等待时间。
 ### 5.4 更新 `src/demos/pdf_search/service.py`
 
 当前 `PdfSearchService` 在初始化时就创建了内存历史链。修改 `chat` 方法，使它优先使用传入的持久化历史：
@@ -678,18 +800,6 @@ def chat(
         }
     )
     return {"reply": result["answer"], "sources": sources}
-```
-
-路由在调用同步 RAG 时先构造历史，再把调用放进工作线程：
-
-```python
-history_dicts = [
-    {"role": item.role, "content": item.content}
-    for item in existing_messages
-]
-result = await asyncio.to_thread(
-    service.chat, req.message, conversation_id, history_dicts
-)
 ```
 
 ### 5.5 验证
@@ -799,7 +909,7 @@ uv run python -c "from core.cleanup import cleanup_loop; print('cleanup OK')"
 | 步骤 | 你将学到 |
 |------|----------|
 | 1 | Python 项目依赖管理（uv add）、setuptools 包发现机制 |
-| 2 | SQLAlchemy 2.x ORM：`mapped_column`、`Mapped` 类型注解、外键与级联、JSONB、索引与唯一约束 |
+| 2 | SQLAlchemy 2.x ORM：`mapped_column`、`Mapped` 类型注解、外键与级联、通用 UUID/JSON 类型及 PostgreSQL JSONB 方言变体、索引与唯一约束 |
 | 3 | Alembic 迁移：`alembic init`、`env.py` 配置异步引擎、`--autogenerate` |
 | 4 | FastAPI 依赖注入：`Depends`、Cookie 参数、`Response.set_cookie`；安全实践：凭证哈希存储 |
 | 5 | 异步路由：`async/await`、`asyncio.to_thread()` 隔离同步调用、数据库会话管理 |

@@ -76,19 +76,30 @@
 
 ```text
 src/db/
+├── __init__.py
 ├── base.py                 # ORM 基类和共享 metadata
 ├── types.py                # 模型使用的通用类型入口
 ├── session.py              # 从数据库 URL 创建 Engine、Session 和请求依赖
-├── models/                 # users、conversations、messages ORM 模型
-├── repositories/           # 按表组织的查询与写入
+├── models/
+│   ├── __init__.py
+│   ├── user.py
+│   ├── conversation.py
+│   └── message.py
+├── repositories/
+│   ├── __init__.py
+│   ├── users.py
+│   ├── conversations.py
+│   └── messages.py
 └── backends/
+    ├── __init__.py
     └── postgresql/
+        ├── __init__.py
         └── types.py        # PostgreSQL 专属类型，例如 JSONB
 
-migrations/                 # Alembic 环境和版本迁移，留在项目根目录
+migrations/                 # 项目根目录的 Alembic 环境；当前迁移按 PostgreSQL 验证
 ```
 
-`models/` 和 `repositories/` 不包含 Cookie、HTTP 或 PostgreSQL 连接细节。`db/types.py` 为模型提供统一类型名，并按当前数据库方言选用实现；例如 PostgreSQL 使用 JSONB，其他 SQLAlchemy 方言可使用对应的 JSON 类型。`session.py` 根据配置的数据库 URL 选择驱动；本次只安装和验证 asyncpg。目录结构为以后增加数据库留出边界，但不代表其他数据库已经可直接切换。
+`models/` 和 `repositories/` 不包含 Cookie、HTTP 或 PostgreSQL 连接细节。`db/types.py` 为模型提供统一类型名，并按当前数据库方言选用实现；例如 PostgreSQL 使用 JSONB，其他 SQLAlchemy 方言可使用对应的 JSON 类型。`session.py` 根据配置的数据库 URL 选择驱动；本次只安装和验证 asyncpg。新增数据库时还需配置驱动、检查类型和查询兼容性，并验证或补充迁移脚本；目录结构本身不代表其他数据库已经可直接切换。
 
 匿名用户、会话和消息仍是三张共享表，以外键表达归属关系。`users` 存储匿名用户 UUID 和凭证 SHA-256 哈希；浏览器仅持有后端签发的高熵随机凭证 Cookie。Cookie 设置 `HttpOnly`、`SameSite=Lax`；HTTPS 环境设置 `Secure`；每次活动续期一年。后端按 Cookie 哈希识别用户，不接受前端直接指定可信用户 ID。
 
@@ -102,7 +113,7 @@ PDF Search 的数据库读写使用异步 Session；当前 RAG 链为同步调�
 | --- | --- | --- |
 | `pyproject.toml`、`uv.lock` | 增加 SQLAlchemy asyncio、asyncpg、Alembic 依赖；把 `db` 包及子包加入 setuptools 包发现 | 提供当前 PostgreSQL 异步访问与版本化迁移 |
 | `src/db/`、`alembic.ini`、`migrations/` | 增加共享 Base、类型入口、Session 工厂、分表模型和 repositories；PostgreSQL 专属类型放入 `backends/postgresql/` | 将业务数据访问与数据库方言细节分开，为后续关系型数据库留出扩展点 |
-| `src/core/config.py`、`src/main.py` | 加入数据库连接配置、数据库资源生命周期、匿名数据清理循环和 Cookie CORS 配置 | 为接口提供数据库与匿名身份依赖 |
+| `src/core/config.py`、`src/core/auth.py`、`src/core/cleanup.py`、`src/api/deps.py`、`src/main.py` | 配置数据库 URL；应用层处理匿名 Cookie 和清理循环；main lifespan 管理后台任务 | 将身份流程、数据访问和应用生命周期分开 |
 | `src/api/v1/routes/demo/pdf_search/router.py`、`schemas.py` | 增加会话列表/创建/读取历史接口；聊天接口检查会话归属并处理匿名 Cookie | 支持后端会话管理并阻止跨访客读取 |
 | `src/demos/pdf_search/service.py`、`src/memory/` | 从持久化历史构造 RAG 上下文，生成后保存消息和来源；PDF Search 不再依赖内存会话存储 | 让历史可跨请求、进程和重启恢复 |
 | `tests/` | 增加匿名身份、会话归属、会话列表、历史持久化和清理测试 | 覆盖核心验收行为 |
