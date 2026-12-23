@@ -25,7 +25,8 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
 from core.config import settings
-from db.models import Base
+from db import models  # 导入全部模型，注册到 Base.metadata
+from db.base import Base
 
 # 用环境变量 TEST_DATABASE_URL，没有则跳过数据库测试
 TEST_DATABASE_URL = settings.database_url  # 可改为专门的测试库 URL
@@ -272,7 +273,7 @@ class TestMessagePersistence:
         """超过一年的用户被清理，活跃用户保留。"""
         from datetime import datetime, timedelta, timezone
         from db.models import User, Conversation
-        from db.cleanup import _cleanup_once
+        from core.cleanup import _cleanup_once
 
         # 过期用户（400 天前）
         stale_user = User(
