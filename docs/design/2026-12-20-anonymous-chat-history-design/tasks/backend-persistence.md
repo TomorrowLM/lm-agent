@@ -394,17 +394,13 @@ uv run alembic upgrade head
 
 **目标**：把 Cookie 凭证逻辑留在应用层，把用户表查询放进数据库 repository。
 
-### 4.1 在 `src/core/auth.py` 定义匿名凭证工具
+### 4.1 在 `src/utils/identity/token.py` 定义匿名凭证工具
 
 ```python
 """匿名访客凭证生成与哈希工具，不访问数据库。"""
 
 import hashlib
 import secrets
-
-ANONYMOUS_COOKIE_NAME = "anon_id"
-ANONYMOUS_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 3600
-
 
 def generate_anonymous_token() -> str:
     return secrets.token_hex(32)
@@ -448,7 +444,7 @@ async def delete_inactive_users(db: AsyncSession, cutoff: datetime) -> int:
     return int(result.rowcount or 0)
 ```
 
-### 4.3 创建 FastAPI 依赖 `src/api/deps.py`
+### 4.3 在 `src/utils/identity/deps.py` 创建 FastAPI 匿名用户依赖
 
 ```python
 """FastAPI 公共依赖 —— 匿名用户识别与数据库会话注入。"""
@@ -456,15 +452,13 @@ async def delete_inactive_users(db: AsyncSession, cutoff: datetime) -> int:
 from fastapi import Cookie, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.auth import (
-    ANONYMOUS_COOKIE_MAX_AGE_SECONDS,
-    ANONYMOUS_COOKIE_NAME,
-    generate_anonymous_token,
-    hash_token,
-)
 from db.models import User
 from db.repositories.users import get_or_create_user
 from db.session import get_db
+from utils.identity.token import generate_anonymous_token, hash_token
+
+ANONYMOUS_COOKIE_NAME = "anon_id"
+ANONYMOUS_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 3600
 
 
 async def get_anonymous_user(
@@ -491,7 +485,7 @@ Cookie 生成和哈希不依赖 PostgreSQL；只有 `get_or_create_user` 访问 
 ### 4.4 验证依赖导入
 
 ```powershell
-uv run python -c "from api.deps import get_anonymous_user; print('deps OK')"
+uv run python -c "from utils.identity.deps import get_anonymous_user; print('deps OK')"
 ```
 
 ---
