@@ -19,7 +19,7 @@ async_session_factory = async_sessionmaker(
 
 # 异步生成器，供调用方获取一个有明确生命周期的数据库会话。
 async def get_db() -> AsyncIterator[AsyncSession]:
-    # 调用方完成后生成器退出 async with，session 会关闭并归还连接。
+    # 调用方使用完 session 后退出上下文，连接会归还，session 会关闭。
     async with async_session_factory() as session:
         # 将会话交给调用方；调用方完成后，执行流返回并退出上面的上下文。
         yield session
