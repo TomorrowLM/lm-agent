@@ -8,5 +8,12 @@
         "python": "$workspaceRoot/.venv/Scripts/python.exe -X utf8 -u $fullFileName"
     },
     "code-runner.runInTerminal": false,
-    "code-runner.fileDirectoryAsCwd": true
+    "code-runner.fileDirectoryAsCwd": true,
+    "python-envs.pythonProjects": [
+        {
+            "path": ".",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ]
 }

@@ -1,5 +1,3 @@
-"""FastAPI 匿名用户依赖：处理 Cookie 并获取用户。"""
-
 from fastapi import Cookie, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,16 +15,15 @@ async def get_anonymous_user(
     db: AsyncSession = Depends(get_db),
     anon_id: str | None = Cookie(default=None, alias=ANONYMOUS_COOKIE_NAME),
 ) -> User:
-    """使用 Cookie 中的凭证获取用户，首次访问时创建凭证。"""
     token = anon_id or generate_anonymous_token()
     user = await get_or_create_user(db, hash_token(token))
-    await db.commit()
+    await db.commit()  # 持久化创建或续期的用户记录
     response.set_cookie(
         key=ANONYMOUS_COOKIE_NAME,
         value=token,
         max_age=ANONYMOUS_COOKIE_MAX_AGE_SECONDS,
         httponly=True,
         samesite="lax",
-        secure=False,  # 本地 HTTP 开发；HTTPS 部署时应启用 Secure。
+        secure=False,
     )
     return user

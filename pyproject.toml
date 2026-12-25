@@ -47,4 +47,4 @@ py-modules = ["main"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["api*", "agent*", "core*", "knowledge*", "memory*", "providers*", "prompts*", "demos*", "db*", "utils*"]
+include = ["api*", "agent*", "core*", "knowledge*", "memory*", "providers*", "prompts*", "demos*", "db*", "utils*", "tasks*"]

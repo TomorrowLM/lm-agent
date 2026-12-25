@@ -1,8 +1,8 @@
 """LM Agent API 应用工厂与开发启动入口。"""
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.v1.router import router as api_router
 from core.config import settings
 from agent.service import AgentService
+from tasks.anonymous_user_cleanup import anonymous_user_cleanup_loop
 
 AgentServiceFactory = Callable[[], AgentService]
 
@@ -20,13 +21,22 @@ def create_app(
     """创建应用，并允许测试或部署注入 Agent 服务工厂。"""
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         agent_service = agent_service_factory()
         app.state.agent_service = agent_service
+        cleanup_task = asyncio.create_task(
+            anonymous_user_cleanup_loop(), name="anonymous-user-cleanup"
+        )
         try:
             yield
         finally:
-            await agent_service.close()
+            cleanup_task.cancel()
+            try:
+                await cleanup_task
+            except asyncio.CancelledError:
+                pass
+            finally:
+                await agent_service.close()
 
     app = FastAPI(
         title=settings.app_name,

@@ -25,6 +25,7 @@ __pycache__/
 /build/*
 !/build/.gitkeep
 .ipynb_checkpoints/
+.dsh
 
 # Editor directories and files
 .vscode/*

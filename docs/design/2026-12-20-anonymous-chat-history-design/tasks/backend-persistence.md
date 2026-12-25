@@ -48,7 +48,7 @@ uv run python -c "import asyncpg; print(asyncpg.__version__)"
 
 ---
 
-## 步骤 2：建立共享数据层和 PostgreSQL 后端
+## 步骤 2：建立共享数据层并集中组织数据库类型
 
 **目标**：把通用 SQLAlchemy 代码与 PostgreSQL 专属类型分开。当前只配置 PostgreSQL；以后增加其他数据库时，模型和查询不直接依赖某个数据库的类型。
 
@@ -58,28 +58,25 @@ uv run python -c "import asyncpg; print(asyncpg.__version__)"
 src/db/
 ├── __init__.py
 ├── base.py
-├── types.py
 ├── session.py
+├── types/
+│   ├── __init__.py
+│   └── postgresql.py
 ├── models/
 │   ├── __init__.py
 │   ├── user.py
 │   ├── conversation.py
 │   └── message.py
-├── repositories/
-│   ├── __init__.py
-│   ├── users.py
-│   ├── conversations.py
-│   └── messages.py
-└── backends/
+└── repositories/
     ├── __init__.py
-    └── postgresql/
-        ├── __init__.py
-        └── types.py
+    ├── users.py
+    ├── conversations.py
+    └── messages.py
 ```
 
-保留已有的 `src/db/__init__.py`；为 `models/`、`repositories/`、`backends/`、`backends/postgresql/` 创建 `__init__.py`。其中 `models/__init__.py` 按 2.3 节导出模型，其余文件可以留空；它们负责让 Python 和 setuptools 识别包，不放数据库业务逻辑。
+保留已有的 `src/db/__init__.py`；为 `types/`、`models/` 和 `repositories/` 创建 `__init__.py`。其中 `models/__init__.py` 按 2.3 节导出模型；`types/__init__.py` 定义模型统一使用的类型名。`repositories/__init__.py` 可以留空；这些文件负责让 Python 和 setuptools 识别包，不放数据库业务逻辑。
 
-### 2.1 定义通用 ORM 基类 `src/db/base.py`
+### 2.1 定义通用 ORM 基类 `src/db/base/__init__.py`
 
 ```python
 """所有 ORM 模型共用的 SQLAlchemy 基类。"""
@@ -91,9 +88,9 @@ class Base(DeclarativeBase):
     pass
 ```
 
-### 2.2 隔离数据库类型
+### 2.2 在同一类型包中隔离数据库方言
 
-在 `src/db/backends/postgresql/types.py` 放 PostgreSQL 专属类型：
+在 `src/db/types/postgresql.py` 放 PostgreSQL 专属类型：
 
 ```python
 """PostgreSQL 方言专属类型。"""
@@ -103,20 +100,20 @@ from sqlalchemy.dialects.postgresql import JSONB
 POSTGRES_JSONB = JSONB()
 ```
 
-在共享的 `src/db/types.py` 提供模型统一使用的类型名：
+在 `src/db/types/__init__.py` 提供模型统一使用的类型名，并按数据库方言选择具体实现：
 
 ```python
 """模型使用的 SQLAlchemy 类型；按数据库方言选择实际实现。"""
 
 from sqlalchemy import JSON, Uuid
 
-from db.backends.postgresql.types import POSTGRES_JSONB
+from db.types.postgresql import POSTGRES_JSONB
 
 UUID_TYPE = Uuid(as_uuid=False)
 JSON_TYPE = JSON().with_variant(POSTGRES_JSONB, "postgresql")
 ```
 
-`Uuid` 是 SQLAlchemy 的通用 UUID 类型；`with_variant` 表示按数据库方言替换 JSON 的具体实现。模型只从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。该写法按 [SQLAlchemy 2.0.59 类型文档](https://docs.sqlalchemy.org/en/20/core/type_basics.html) 核对。
+`Uuid` 是 SQLAlchemy 的通用 UUID 类型；`with_variant` 表示按数据库方言替换 JSON 的具体实现。模型仍从 `db.types` 导入 `UUID_TYPE` 和 `JSON_TYPE`，不直接导入 PostgreSQL 方言类型。PostgreSQL 使用 JSONB；其他支持 SQLAlchemy JSON 的关系型数据库使用其对应实现。该写法按 [SQLAlchemy 2.0.59 类型文档](https://docs.sqlalchemy.org/en/20/core/type_basics.html) 核对。
 
 ### 2.3 创建分表 ORM 模型
 
@@ -623,7 +620,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.deps import get_anonymous_user
+from utils.identity.deps import get_anonymous_user
 from api.v1.routes.demo.pdf_search.schemas import (
     ConversationItem,
     ConversationListResponse,
@@ -807,7 +804,7 @@ uv run python -m compileall src
 
 **目标**：后台循环属于应用服务层；删除用户数据的 SQL 操作留在 users repository。
 
-### 6.1 在 `src/core/cleanup.py` 创建清理循环
+### 6.1 在 `src/tasks/anonymous_user_cleanup.py` 创建清理循环
 
 ```python
 """匿名访客过期清理后台任务。"""
@@ -824,7 +821,7 @@ CLEANUP_INTERVAL_SECONDS = 24 * 3600
 INACTIVE_DAYS = 365
 
 
-async def _cleanup_once() -> int:
+async def cleanup_once() -> int:
     cutoff = datetime.now(timezone.utc) - timedelta(days=INACTIVE_DAYS)
     async with async_session_factory() as session:
         count = await delete_inactive_users(session, cutoff)
@@ -832,35 +829,40 @@ async def _cleanup_once() -> int:
         return count
 
 
-async def cleanup_loop() -> None:
+async def anonymous_user_cleanup_loop() -> None:
     logger.info("匿名用户清理循环已启动（间隔 %d 秒）", CLEANUP_INTERVAL_SECONDS)
     while True:
         try:
             await asyncio.sleep(CLEANUP_INTERVAL_SECONDS)
-            count = await _cleanup_once()
+            count = await cleanup_once()
             if count:
                 logger.info("清理了 %d 个过期匿名用户", count)
         except asyncio.CancelledError:
             logger.info("清理循环已取消")
-            break
+            raise
         except Exception:
             logger.exception("清理循环出错，将在下一个周期重试")
 ```
 
 ### 6.2 在 `src/main.py` 的 lifespan 中启动
 
-从 `core.cleanup` 导入循环；应用关闭时取消并等待后台任务退出：
+从 `tasks.anonymous_user_cleanup` 导入循环；应用关闭时取消并等待后台任务退出：
 
 ```python
 import asyncio
 from contextlib import asynccontextmanager
 
-from core.cleanup import cleanup_loop
+from tasks.anonymous_user_cleanup import anonymous_user_cleanup_loop
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    cleanup_task = asyncio.create_task(cleanup_loop())
+    # 保留现有 AgentService 的创建和清理流程。
+    agent_service = agent_service_factory()
+    app.state.agent_service = agent_service
+    cleanup_task = asyncio.create_task(
+        anonymous_user_cleanup_loop(), name="anonymous-user-cleanup"
+    )
     try:
         yield
     finally:
@@ -869,6 +871,8 @@ async def lifespan(app: FastAPI):
             await cleanup_task
         except asyncio.CancelledError:
             pass
+        finally:
+            await agent_service.close()
 ```
 
 如果没有数据库连接，清理循环记录异常并在下一个周期重试，不应让应用进程崩溃。
@@ -876,7 +880,7 @@ async def lifespan(app: FastAPI):
 ### 6.3 验证
 
 ```powershell
-uv run python -c "from core.cleanup import cleanup_loop; print('cleanup OK')"
+uv run python -c "from tasks.anonymous_user_cleanup import anonymous_user_cleanup_loop; print('cleanup OK')"
 ```
 
 ---
@@ -884,10 +888,10 @@ uv run python -c "from core.cleanup import cleanup_loop; print('cleanup OK')"
 
 全部 6 个步骤做完后，逐项确认：
 
-- [ ] `pyproject.toml` 包含 `sqlalchemy[asyncio]`、`asyncpg`、`alembic`，且 `include` 含 `db*`
-- [ ] `src/db/base.py`、`types.py`、`session.py`、`models/`、`repositories/` 和 `backends/postgresql/` 已按目标结构创建
-- [ ] `src/core/auth.py` 与 `src/core/cleanup.py` 已创建；Cookie 逻辑和后台循环不放在数据库后端目录
-- [ ] `src/api/deps.py` 已创建，`get_anonymous_user` 可用
+- [ ] `pyproject.toml` 包含 `sqlalchemy[asyncio]`、`asyncpg`、`alembic`，且 `include` 含 `db*`、`utils*`、`tasks*`
+- [ ] `src/db/base/`、`session.py`、`types/`、`models/` 和 `repositories/` 已按目标结构创建
+- [ ] `src/utils/identity/token.py` 与 `deps.py` 已创建，匿名凭证和 Cookie 依赖可用
+- [ ] `src/tasks/anonymous_user_cleanup.py` 已创建，清理循环可用
 - [ ] `src/api/v1/routes/demo/pdf_search/schemas.py` 新增了会话/消息模型
 - [ ] `src/api/v1/routes/demo/pdf_search/router.py` 包含会话列表/创建/历史/聊天四个端点
 - [ ] `src/main.py` 在 lifespan 中启动了清理循环（或保留原有 lifespan 不变，清理暂不接入）

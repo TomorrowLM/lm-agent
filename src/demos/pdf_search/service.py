@@ -30,18 +30,38 @@ class PdfSearchService:
             retriever=vector_store.as_retriever(),
             answer_prompt=RAG_ANSWER_PROMPT,
         )
+        self._rag_chain = rag_chain
         self._conversation = InMemoryChatHistoryStore().wrap(rag_chain)
 
-    def chat(self, message: str, conversation_id: str) -> dict[str, Any]:
-        """处理一次追问，返回回答及其检索来源。"""
-        result = self._conversation.invoke(
-            {"input": message},
-            config={"configurable": {"session_id": conversation_id}},
-        )
+    def chat(
+        self,
+        message: str,
+        conversation_id: str,
+        history_messages: list[dict[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """处理一次追问；优先使用数据库传入的持久化历史。"""
+        if history_messages:
+            from langchain_core.messages import AIMessage, HumanMessage
+
+            chat_history = []
+            for item in history_messages:
+                if item["role"] == "user":
+                    chat_history.append(HumanMessage(content=item["content"]))
+                elif item["role"] == "assistant":
+                    chat_history.append(AIMessage(content=item["content"]))
+
+            result = self._rag_chain.invoke(
+                {"input": message, "chat_history": chat_history}
+            )
+        else:
+            result = self._conversation.invoke(
+                {"input": message},
+                config={"configurable": {"session_id": conversation_id}},
+            )
         sources = sorted(
             {
                 str(document.metadata.get("source") or "未知来源")
-                for document in result["context"]
+                for document in result.get("context", [])
             }
         )
         return {"reply": result["answer"], "sources": sources}
