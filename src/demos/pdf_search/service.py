@@ -40,6 +40,7 @@ class PdfSearchService:
         history_messages: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         """处理一次追问；优先使用数据库传入的持久化历史。"""
+        # 有数据库历史时直接传给 RAG 链，不读取内存会话。
         if history_messages:
             from langchain_core.messages import AIMessage, HumanMessage
 
@@ -54,6 +55,8 @@ class PdfSearchService:
                 {"input": message, "chat_history": chat_history}
             )
         else:
+            # 数据库暂无历史时使用内存包装器；路由仍会把本轮问答写入 SQL。
+            # 后续请求读到这轮记录后，会进入上面的数据库历史分支。
             result = self._conversation.invoke(
                 {"input": message},
                 config={"configurable": {"session_id": conversation_id}},
